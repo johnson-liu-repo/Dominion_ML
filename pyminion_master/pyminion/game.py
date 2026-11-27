@@ -13,7 +13,7 @@ from pyminion_master.pyminion.player import Player
 from pyminion_master.pyminion.result import GameOutcome, GameResult, PlayerSummary
 
 
-# logger = logging.getLogger()
+logger = logging.getLogger()
 
 
 class Game:

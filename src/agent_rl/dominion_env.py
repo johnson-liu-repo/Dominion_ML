@@ -5,10 +5,15 @@ gymnasium-1.4.0
 '''
 
 
-
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
+
+
+
+from pyminion_master.pyminion.game import Game
+
+
 
 class DominionBuyEnv(gym.Env):
     def __init__( self,
@@ -17,20 +22,19 @@ class DominionBuyEnv(gym.Env):
         super().__init__()
 
         # -----------------------------------------------------------------
-        # Simple action space with 8 possible actions.
-        # 0: Pass
-        # 1: Buy Copper
-        # 2: Buy Silver
-        # 3: Buy Gold
-        # 4: Buy Estate
-        # 5: Buy Duchy
-        # 6: Buy Province
-        # 7: Buy Curse
+        self.action_map = {
+            0: None,
+            1: "Copper",
+            2: "Silver",
+            3: "Gold",
+            4: "Estate",
+            5: "Duchy",
+            6: "Province",
+            7: "Curse",
+        }
 
         self.action_space = spaces.Discrete(8)
-        # -----------------------------------------------------------------
-
-
+        
         # -----------------------------------------------------------------
         self.observation_space = spaces.Box(
             low = -np.inf,
@@ -38,10 +42,10 @@ class DominionBuyEnv(gym.Env):
             shape = (3,),
             dtype = np.float32
         )
-        # -----------------------------------------------------------------
 
         # -----------------------------------------------------------------
         self.player = player
+
         # -----------------------------------------------------------------
 
 
@@ -58,21 +62,57 @@ class DominionBuyEnv(gym.Env):
         )
 
         return observation
+    
     # -----------------------------------------------------------------
+    def _get_action_card(self, action):
+
+        # TODO: Check whether the action is in the action space.
+
+        # TODO: Handle action 0 (Pass) by returning None.
+
+        # TODO: Retrieve the corresponding card name.
+
+        # TODO: Find and return the corresponding Card
+        # object from the available supply cards.
+
+        # TODO: Raise ValueError if the card is unavailable.
+
+        raise NotImplementedError
+    
+    # -----------------------------------------------------------------
+
 
 
     # -----------------------------------------------------------------
     def reset(self, *, seed = None, options = None):
         super().reset(seed = seed)
 
-        # TODO: Initialize a new Dominion game
+        # Create a new Game object.
+        self.game = Game(
+            players = [self.player],
+            expansions = [],
+            random_order = False
+        )
 
-        # TODO: Return observation and info
+        # Initialize the game.
+        self.game.start()
 
-        raise NotImplementedError
-    # -----------------------------------------------------------------
+        # Start the player's first turn.
+        self.player.start_turn(self.game)
 
+        # Execute the Action phase.
+        self.player.start_action_phase(self.game)
 
+        # Execute the Treasure phase.
+        self.player.start_treasure_phase(self.game)
+
+        # Retrieve the observation.
+        observation = self._get_obs()
+        info = {}
+
+        # Return observation and info.
+        return observation, info
+    
     # -----------------------------------------------------------------
     def step(self, action):
 
@@ -83,6 +123,7 @@ class DominionBuyEnv(gym.Env):
         # TODO: Return Gymnasium's five outputs
 
         raise NotImplementedError
+    
     # -----------------------------------------------------------------
 
 
@@ -93,14 +134,10 @@ if __name__ == "__main__":
 
     from pyminion_master.pyminion.human import Human
     from pyminion_master.pyminion.player import Player
-    from pyminion_master.pyminion.game import Game
 
     from pyminion_master.pyminion.decider import Decider
     from src.agent_rl.basic_decider import BasicDecider
 
-
-
-    # player = Human( player_id = "rl_agent" )
 
     decider = BasicDecider()
 
@@ -109,18 +146,30 @@ if __name__ == "__main__":
         player_id = "rl_agent"
     )
 
-    game = Game(
-        players = [player],
-        expansions = [],
-        random_order = False
-    )
-
-    game.start()
-
     env = DominionBuyEnv(player)
 
-    observation = env._get_obs()
+    observation, info = env.reset()
 
-    print(observation)
-    print(observation.shape)
-    print(env.observation_space.contains(observation))
+    print(f"Observation: {observation}")
+    print(f"Info: {info}")
+    print(f"Hand: {player.hand}")
+    print(f"Playmat: {player.playmat}")
+
+    assert env.observation_space.contains(observation)
+    assert player.turns == 1
+
+    assert isinstance(env.game, Game)
+    assert env.game.players[0] is env.player
+
+    observation, info = env.reset()
+    
+    print(f"Observation: {observation}")
+    print(f"Info: {info}")
+    print(f"Hand: {player.hand}")
+    print(f"Playmat: {player.playmat}")
+
+    assert env.observation_space.contains(observation)
+    assert player.turns == 1
+
+    assert isinstance(env.game, Game)
+    assert env.game.players[0] is env.player
