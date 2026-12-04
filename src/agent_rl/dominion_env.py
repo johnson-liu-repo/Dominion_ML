@@ -34,7 +34,7 @@ class DominionBuyEnv(gym.Env):
         }
 
         self.action_space = spaces.Discrete(8)
-        
+
         # -----------------------------------------------------------------
         self.observation_space = spaces.Box(
             low = -np.inf,
@@ -62,23 +62,34 @@ class DominionBuyEnv(gym.Env):
         )
 
         return observation
-    
+
     # -----------------------------------------------------------------
-    def _get_action_card(self, action):
+    def _get_action_card(self, action: int) -> Card | None:
 
         # TODO: Check whether the action is in the action space.
 
+        if not self.action_space.contains(action):
+            raise ValueError(f"Action {action} not in action space.")
+
         # TODO: Handle action 0 (Pass) by returning None.
 
+        if action == 0:
+            return None
+
         # TODO: Retrieve the corresponding card name.
+
+        card_name = self.action_map[action]
 
         # TODO: Find and return the corresponding Card
         # object from the available supply cards.
 
-        # TODO: Raise ValueError if the card is unavailable.
+        for card in self.game.supply.available_cards():
+            if card.name == card_name:
+                return card
 
-        raise NotImplementedError
-    
+        # TODO: Raise ValueError if the card is unavailable.
+        raise ValueError("Selected card is not available.")
+
     # -----------------------------------------------------------------
 
 
@@ -112,9 +123,9 @@ class DominionBuyEnv(gym.Env):
 
         # Return observation and info.
         return observation, info
-    
+
     # -----------------------------------------------------------------
-    def step(self, action):
+    def step(self, action: int):
 
         # TODO: Translate action into a purchase
 
@@ -123,7 +134,7 @@ class DominionBuyEnv(gym.Env):
         # TODO: Return Gymnasium's five outputs
 
         raise NotImplementedError
-    
+
     # -----------------------------------------------------------------
 
 
@@ -134,6 +145,7 @@ if __name__ == "__main__":
 
     from pyminion_master.pyminion.human import Human
     from pyminion_master.pyminion.player import Player
+    from pyminion_master.pyminion.core import Card
 
     from pyminion_master.pyminion.decider import Decider
     from src.agent_rl.basic_decider import BasicDecider
@@ -150,26 +162,36 @@ if __name__ == "__main__":
 
     observation, info = env.reset()
 
-    print(f"Observation: {observation}")
-    print(f"Info: {info}")
-    print(f"Hand: {player.hand}")
-    print(f"Playmat: {player.playmat}")
+    for action in range(8):
+        card = env._get_action_card(action)
 
-    assert env.observation_space.contains(observation)
-    assert player.turns == 1
+        if card is None:
+            print(f"Action {action}: Pass")
 
-    assert isinstance(env.game, Game)
-    assert env.game.players[0] is env.player
+        else:
+            print(f"Action {action}: {card.name}, {type(card)}")
+            print(f"Is Card object: {isinstance(card, Card)}")
 
-    observation, info = env.reset()
-    
-    print(f"Observation: {observation}")
-    print(f"Info: {info}")
-    print(f"Hand: {player.hand}")
-    print(f"Playmat: {player.playmat}")
+    # print(f"Observation: {observation}")
+    # print(f"Info: {info}")
+    # print(f"Hand: {player.hand}")
+    # print(f"Playmat: {player.playmat}")
 
-    assert env.observation_space.contains(observation)
-    assert player.turns == 1
+    # assert env.observation_space.contains(observation)
+    # assert player.turns == 1
 
-    assert isinstance(env.game, Game)
-    assert env.game.players[0] is env.player
+    # assert isinstance(env.game, Game)
+    # assert env.game.players[0] is env.player
+
+    # observation, info = env.reset()
+
+    # print(f"Observation: {observation}")
+    # print(f"Info: {info}")
+    # print(f"Hand: {player.hand}")
+    # print(f"Playmat: {player.playmat}")
+
+    # assert env.observation_space.contains(observation)
+    # assert player.turns == 1
+
+    # assert isinstance(env.game, Game)
+    # assert env.game.players[0] is env.player
