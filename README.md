@@ -3,6 +3,10 @@
 <p align="center">
 ———Work in progress———
 </p>
+Reinforcement learning model built using Evanofslack's Dominion engine called Pyminion:
+
+[https://github.com/evanofslack/pyminion](https://github.com/evanofslack/pyminion).
+
 
 # Deep Q-Learning for Dominion
 
