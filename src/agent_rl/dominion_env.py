@@ -16,7 +16,6 @@ from pyminion_master.pyminion.core import Card
 
 
 
-
 class DominionBuyEnv(gym.Env):
     def __init__( self,
                   player ):
@@ -54,6 +53,7 @@ class DominionBuyEnv(gym.Env):
 
     # -----------------------------------------------------------------
     def _get_obs(self):
+
         money = self.player.state.money
         victory_points = self.player.get_victory_points()
         turns = self.player.turns
@@ -88,6 +88,29 @@ class DominionBuyEnv(gym.Env):
         raise ValueError("Selected card is not available.")
 
     # -----------------------------------------------------------------
+    def _is_action_legal(self, action: int) -> bool:
+
+        # Retrieve the Card object.
+        try:
+            card = self._get_action_card(action)
+        except ValueError:
+            return False
+        
+        if card is None:
+            return True
+
+        # TODO 4: Check whether the player has remaining buys.
+        if self.player.state.buys < 1:
+            return False
+
+        # TODO 5: Check whether the player can afford the card.
+        cost = card.get_cost(self.player, self.game)
+        player_money = self.player.state.money
+
+        return cost.money > player_money
+
+
+    # -----------------------------------------------------------------
     def _execute_purchase(self, action: int) -> None:
 
         # Retrieve the Card object using self._get_action_card().
@@ -102,11 +125,37 @@ class DominionBuyEnv(gym.Env):
 
 
     # -----------------------------------------------------------------
+    def _advance_turn(self) -> None:
+        # Trigger Buy phase end effects.
+        self.game.effect_registry.on_buy_phase_end(self.player, self.game)
 
+        # Execute the Cleanup phase.
+        self.player.start_cleanup_phase(self.game)
+
+        # End the current turn.
+        self.player.end_turn(self.game)
+
+        # Reset the game's card cost reduction.
+        self.game.card_cost_reduction = 0
+
+        # Check whether the game is over.
+        # If so, return without starting another turn.
+        if self.game.is_over():
+            return
+
+        # Start the next turn.
+        self.player.start_turn(self.game, is_extra_turn = False)
+
+        # Execute the Action phase.
+        self.player.start_action_phase(self.game)
+
+        # Execute the Treasure phase.
+        self.player.start_treasure_phase(self.game)
 
 
     # -----------------------------------------------------------------
     def reset(self, *, seed = None, options = None):
+
         super().reset(seed = seed)
 
         # Create a new Game object.
@@ -138,13 +187,26 @@ class DominionBuyEnv(gym.Env):
     # -----------------------------------------------------------------
     def step(self, action: int):
 
-        # TODO: Translate action into a purchase
+        # Translate action into a purchase.
+        self._execute_purchase(action)
 
-        # TODO: Advance the game
+        # Advance the turn.
+        self._advance_turn()
 
-        # TODO: Return Gymnasium's five outputs
+        # Retrieve updated observation.
+        observation = self._get_obs()
 
-        raise NotImplementedError
+        # Check if the game is over.
+        terminated = self.game.is_over()
+
+        reward = 0.0
+        truncated = False
+        info = {}
+
+        # Return Gymnasium's five outputs.
+        return observation, reward, terminated, truncated, info
+
+        
 
     # -----------------------------------------------------------------
 
@@ -154,7 +216,6 @@ if __name__ == "__main__":
 
     from typing import cast
 
-    from pyminion_master.pyminion.human import Human
     from pyminion_master.pyminion.player import Player
 
     from pyminion_master.pyminion.decider import Decider
@@ -172,7 +233,27 @@ if __name__ == "__main__":
 
     observation, info = env.reset()
 
+    for money in range(2, 9):
+        player.state.money = money
 
+        for action in range(9):
+            print(
+                f"Available money: {player.state.money}, Action {action}: {env._is_action_legal(action)}"
+            )
+
+
+    # print(f"Initial observation: {observation}")
+
+    # observation, reward, terminated, truncated, info = env.step(0)
+
+    # print(f"New observation: {observation}")
+    # print(f"Reward: {reward}")
+    # print(f"Terminated: {terminated}")
+    # print(f"Truncated: {truncated}")
+    # print(f"Info: {info}")
+
+
+    '''
     print("Before purchase:")
     print("------------------------")
     print(f"Money: {player.state.money}")
@@ -181,7 +262,7 @@ if __name__ == "__main__":
     print(f"Estates remaning: {env.game.supply.pile_length("Estate")}")
     print(f"Observation: {env._get_obs()}")
 
-    env._execute_purchase(4)
+    env._execute_purchase(4) # Buy an Estate
 
     print("\n\nAfter purchase:")
     print("------------------------")
@@ -191,37 +272,18 @@ if __name__ == "__main__":
     print(f"Estates remaning: {env.game.supply.pile_length("Estate")}")
     print(f"Observation: {env._get_obs()}")
 
+    env._advance_turn()
 
-    # for action in range(8):
-    #     card = env._get_action_card(action)
+    print("\nNext turn:")
+    print("------------------------")
+    print(f"Money: {player.state.money}")
+    print(f"Buys: {player.state.buys}")
+    print(f"Hand: {player.hand}")
+    print(f"Playmat: {player.playmat}")
+    print(f"Observation: {env._get_obs()}")
 
-    #     if card is None:
-    #         print(f"Action {action}: Pass")
-
-    #     else:
-    #         print(f"Action {action}: {card.name}, {type(card)}")
-    #         print(f"Is Card object: {isinstance(card, Card)}")
-
-    # print(f"Observation: {observation}")
-    # print(f"Info: {info}")
-    # print(f"Hand: {player.hand}")
-    # print(f"Playmat: {player.playmat}")
-
-    # assert env.observation_space.contains(observation)
-    # assert player.turns == 1
-
-    # assert isinstance(env.game, Game)
-    # assert env.game.players[0] is env.player
-
-    # observation, info = env.reset()
-
-    # print(f"Observation: {observation}")
-    # print(f"Info: {info}")
-    # print(f"Hand: {player.hand}")
-    # print(f"Playmat: {player.playmat}")
-
-    # assert env.observation_space.contains(observation)
-    # assert player.turns == 1
-
-    # assert isinstance(env.game, Game)
-    # assert env.game.players[0] is env.player
+    assert player.turns == 2
+    assert player.state.buys == 1
+    assert player.get_victory_points() == 4
+    assert env.observation_space.contains(env._get_obs())
+    '''

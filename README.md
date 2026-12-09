@@ -3,7 +3,7 @@
 <p align="center">
 ———Work in progress———
 </p>
-Reinforcement learning model built using Evanofslack's Dominion engine called Pyminion:
+Reinforcement learning model built on top of Evanofslack's Dominion engine, Pyminion:
 
 [https://github.com/evanofslack/pyminion](https://github.com/evanofslack/pyminion).
 
@@ -19,6 +19,15 @@ Reinforcement learning model built using Evanofslack's Dominion engine called Py
 <!-- *Runs entirely in your browser. Train a tabular Q-learner or a Deep Q-Network on a grid world,<br>step through individual Bellman updates, and watch value propagate back from the goal.* -->
 
 </div>
+
+<small>By Johnson Liu</small>\
+<small>liujohnson.jl@gmail.com</small>\
+<small>[https://github.com/johnson-liu-repo/Dominion_ML](https://github.com/johnson-liu-repo/Dominion_ML)</small>
+</small>
+
+---
+
+> ~ Add blurp here ~
 
 ### Contents
 
