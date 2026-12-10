@@ -17,8 +17,11 @@ from pyminion_master.pyminion.core import Card
 
 
 class DominionBuyEnv(gym.Env):
-    def __init__( self,
-                  player ):
+    def __init__(
+            self,
+            player,
+            max_turns: int = 100
+        ):
 
         super().__init__()
 
@@ -34,6 +37,7 @@ class DominionBuyEnv(gym.Env):
             7: "Curse",
         }
 
+        # -----------------------------------------------------------------
         self.action_space = spaces.Discrete(8)
 
         # -----------------------------------------------------------------
@@ -48,12 +52,18 @@ class DominionBuyEnv(gym.Env):
         self.player = player
 
         # -----------------------------------------------------------------
+        self.max_turns = max_turns
+        self.steps_taken = 0
 
+        # -----------------------------------------------------------------
 
 
     # -----------------------------------------------------------------
     def _get_obs(self):
-
+        '''
+        Return observation of environment 
+        (player money, total sum of victory points in full deck, turn number).
+        '''
         money = self.player.state.money
         victory_points = self.player.get_victory_points()
         turns = self.player.turns
@@ -67,6 +77,9 @@ class DominionBuyEnv(gym.Env):
 
     # -----------------------------------------------------------------
     def _get_action_card(self, action: int) -> Card | None:
+        '''
+        Return the Card object of the specific card chosen with {action}.
+        '''
 
         # Check whether the action is in the action space.
         if not self.action_space.contains(action):
@@ -89,6 +102,15 @@ class DominionBuyEnv(gym.Env):
 
     # -----------------------------------------------------------------
     def _is_action_legal(self, action: int) -> bool:
+        '''
+        Check to see if an action is a legal move.
+
+        Passing is always legal.
+
+        Illegal actions include
+            1. Trying to buy when the player has no more buys.
+            2. Trying to buy when the player does not have the required money.
+        '''
 
         # Retrieve the Card object.
         try:
@@ -99,19 +121,22 @@ class DominionBuyEnv(gym.Env):
         if card is None:
             return True
 
-        # TODO 4: Check whether the player has remaining buys.
+        # Check whether the player has remaining buys.
         if self.player.state.buys < 1:
             return False
 
-        # TODO 5: Check whether the player can afford the card.
+        # Check whether the player can afford the card.
         cost = card.get_cost(self.player, self.game)
         player_money = self.player.state.money
 
-        return cost.money > player_money
+        return cost.money <= player_money
 
 
     # -----------------------------------------------------------------
     def _execute_purchase(self, action: int) -> None:
+        '''
+        Translate agent action into buying a card from the board.
+        '''
 
         # Retrieve the Card object using self._get_action_card().
         card = self._get_action_card(action)
@@ -126,6 +151,11 @@ class DominionBuyEnv(gym.Env):
 
     # -----------------------------------------------------------------
     def _advance_turn(self) -> None:
+        '''
+        Buy phase end, Cleanup, end turn, check if game is over, start 
+        the next turn, Action phase, Treasure phase.
+        '''
+
         # Trigger Buy phase end effects.
         self.game.effect_registry.on_buy_phase_end(self.player, self.game)
 
@@ -136,7 +166,7 @@ class DominionBuyEnv(gym.Env):
         self.player.end_turn(self.game)
 
         # Reset the game's card cost reduction.
-        self.game.card_cost_reduction = 0
+        # self.game.card_cost_reduction = 0
 
         # Check whether the game is over.
         # If so, return without starting another turn.
@@ -155,8 +185,14 @@ class DominionBuyEnv(gym.Env):
 
     # -----------------------------------------------------------------
     def reset(self, *, seed = None, options = None):
+        '''
+        Reset the environment for the agent to play a new match.
+        '''
 
         super().reset(seed = seed)
+
+        # Reset the turn counter.
+        self.steps_taken = 0
 
         # Create a new Game object.
         self.game = Game(
@@ -186,9 +222,20 @@ class DominionBuyEnv(gym.Env):
 
     # -----------------------------------------------------------------
     def step(self, action: int):
+        '''
+        Take a step in the reinforcement learning algorithm.
+        '''
 
-        # Translate action into a purchase.
-        self._execute_purchase(action)
+        # Determine whether the action is legal.
+        is_legal = self._is_action_legal(action)
+
+        # If legal, execute the purchase and assign a reward of 0.0.
+        if is_legal:
+            self._execute_purchase(action)
+            reward = 0.0
+        # Otherwise, skip the purchase and assign a reward of -1.0.
+        else:
+            reward = -1.0
 
         # Advance the turn.
         self._advance_turn()
@@ -199,14 +246,21 @@ class DominionBuyEnv(gym.Env):
         # Check if the game is over.
         terminated = self.game.is_over()
 
-        reward = 0.0
-        truncated = False
+        # Increment the turn counter.
+        self.steps_taken += 1
+
+        # Tell the algorithm to stop the current episode if the game runs for too long.
+        truncated = (
+            self.steps_taken >= self.max_turns
+            and not
+            terminated
+        )
+    
         info = {}
 
         # Return Gymnasium's five outputs.
         return observation, reward, terminated, truncated, info
 
-        
 
     # -----------------------------------------------------------------
 
@@ -229,61 +283,22 @@ if __name__ == "__main__":
         player_id = "rl_agent"
     )
 
-    env = DominionBuyEnv(player)
+    env = DominionBuyEnv(player, max_turns = 3)
 
     observation, info = env.reset()
 
-    for money in range(2, 9):
-        player.state.money = money
+    for i in range(3):
+        observation, reward, terminated, truncated, info = env.step(0)
 
-        for action in range(9):
-            print(
-                f"Available money: {player.state.money}, Action {action}: {env._is_action_legal(action)}"
-            )
+        print(f"Step: {i+1}")
+        print(f"Terminated: {terminated}")
+        print(f"Truncated: {truncated}")
 
+    observation, info = env.reset()
 
-    # print(f"Initial observation: {observation}")
-
-    # observation, reward, terminated, truncated, info = env.step(0)
-
-    # print(f"New observation: {observation}")
-    # print(f"Reward: {reward}")
-    # print(f"Terminated: {terminated}")
-    # print(f"Truncated: {truncated}")
-    # print(f"Info: {info}")
+    print("########################")
+    print(f"Step: {env.steps_taken}")
 
 
-    '''
-    print("Before purchase:")
-    print("------------------------")
-    print(f"Money: {player.state.money}")
-    print(f"Buys: {player.state.buys}")
-    print(f"Discard pile: {player.discard_pile}")
-    print(f"Estates remaning: {env.game.supply.pile_length("Estate")}")
-    print(f"Observation: {env._get_obs()}")
 
-    env._execute_purchase(4) # Buy an Estate
-
-    print("\n\nAfter purchase:")
-    print("------------------------")
-    print(f"Money: {player.state.money}")
-    print(f"Buys: {player.state.buys}")
-    print(f"Discard pile: {player.discard_pile}")
-    print(f"Estates remaning: {env.game.supply.pile_length("Estate")}")
-    print(f"Observation: {env._get_obs()}")
-
-    env._advance_turn()
-
-    print("\nNext turn:")
-    print("------------------------")
-    print(f"Money: {player.state.money}")
-    print(f"Buys: {player.state.buys}")
-    print(f"Hand: {player.hand}")
-    print(f"Playmat: {player.playmat}")
-    print(f"Observation: {env._get_obs()}")
-
-    assert player.turns == 2
-    assert player.state.buys == 1
-    assert player.get_victory_points() == 4
-    assert env.observation_space.contains(env._get_obs())
-    '''
+    
