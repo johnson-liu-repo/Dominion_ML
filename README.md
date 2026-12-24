@@ -3,10 +3,6 @@
 <p align="center">
 ———Work in progress———
 </p>
-Reinforcement learning model built on top of Evanofslack's Dominion engine, Pyminion:
-
-[https://github.com/evanofslack/pyminion](https://github.com/evanofslack/pyminion).
-
 
 # Deep Q-Learning for Dominion
 
@@ -20,17 +16,19 @@ Reinforcement learning model built on top of Evanofslack's Dominion engine, Pymi
 
 </div>
 
-<small>By Johnson Liu</small>\
-<small>liujohnson.jl@gmail.com</small>\
-<small>[https://github.com/johnson-liu-repo/Dominion_ML](https://github.com/johnson-liu-repo/Dominion_ML)</small>
-</small>
+By Johnson Liu\
+liujohnson.jl@gmail.com\
+[https://github.com/johnson-liu-repo/Dominion_ML](https://github.com/johnson-liu-repo/Dominion_ML)
+
+Reinforcement learning model built on top of Evanofslack's Dominion engine, Pyminion:\
+[https://github.com/evanofslack/pyminion](https://github.com/evanofslack/pyminion).
 
 ---
 
 > ~ Add blurp here ~
 
 ### Contents
-
+<a id="contents"></a>
 1. [Reinforcement Learning](#reinforcement-learning)\
   1.1 [Sequential Decision Making](#sequential-decision-making)\
   1.2 [Markov Decision Processes](#markov-decision-processes)\
@@ -237,6 +235,8 @@ $$
 
 This is the general temporal-difference update for the state-value function, where $\alpha$ is the learning rate and $R_{t+1} + \gamma V(S_{t+1})$ is the target for the update.
 
+[Return to Table of Contents](#contents)
+
 ---
 
 <a id="q-learning"></a>
@@ -435,7 +435,11 @@ A terminal $s'$ has no future to bootstrap from, so folding in $\gamma \max_{a'}
 \
  **▶ See it run:** the [interactive visualizer](https://johnson-liu-repo.github.io/Dominion_ML/q-learning-visualizer/) implements exactly this loop on a grid world. Select **Tabular Q**, switch to **Technical** mode, and the *Model* panel shows the literal Q-table filling in one row per visited state, while the *Status* panel breaks down each update into its target, TD error, and resulting Q-value.
 
+[Return to Table of Contents](#contents)
+
 ---
+
+[Skip Q-Learning Example](#25-strengths-and-limitations-of-tabular-q-learning)
 
 <a id="example-of-tabular-q-learning-in-a-simple-deckbuilder"></a>
 ### 2.4.1 Example of Tabular Q-Learning in a Simple Deckbuilder
@@ -476,7 +480,7 @@ Buying a cheap score card (like an Estate) yields a small immediate reward ($r =
 \
 Buying more treasure when your hand value is already high yields minor immediate utility ($r = 1$) and maintains your high purchasing power $(H)$.
 ---
-* **High $(H)$ Hand Value $\xrightarrow{\text{Buy Score (S) Card}}$ Terminal $(T)$ $[\textbf{Reward} \ r = 3]$:**\
+* **High $(H)$ Hand Value $\rightarrow{}$ Buy Score $(S)$ Card $\rightarrow{}$ Terminal $(T)$ State $[\textbf{Reward} \ r = 3]$:**\
 \
 Cashing in your high hand value to buy a premium score card (like a Province) yields a massive immediate reward ($r = 3$), but depletes your resources and concludes the game, transitioning to the terminal state $(T)$.
 ---
@@ -1163,15 +1167,19 @@ This architectural shift changes the system's representation complexity.
 Instead of storing a discrete estimate for every possible state-action pair, which scales exponentially with the number of state variables at $\mathcal{O}(|\mathcal{S}| \times |\mathcal{A}|)$ parameters, the memory footprint is determined by the number of network weights, scaling at $\mathcal{O}(|\theta|)$.
 This completely decouples the storage requirements of our model from the physical size of the state-action space, making complex environments like Dominion tractable to explore and represent.
 
+[Return to Table of Contents](#contents)
+
+---
+
 <a id="deep-q-learning"></a>
 ## 3. Deep Q-Learning
 
 > ... more writing here ...
 
 ---
-> ... this doesn't currently work. it's just a placeholder ...
+<!-- > ... this doesn't currently work. it's just a placeholder ...
 
-> **▶ See it run:** the [interactive visualizer](https://johnson-liu-repo.github.io/Dominion_ML/q-learning-visualizer/) runs a real DQN — replay buffer, target network, Adam, optional Double DQN — on the same grid world, so the two approaches can be compared directly. **Technical** mode exposes the network activations, the replay buffer, per-layer gradient norms, and the loss curve; **Compare A/B** trains two agents side by side under different hyperparameters.
+> **▶ See it run:** the [interactive visualizer](https://johnson-liu-repo.github.io/Dominion_ML/q-learning-visualizer/) runs a real DQN — replay buffer, target network, Adam, optional Double DQN — on the same grid world, so the two approaches can be compared directly. **Technical** mode exposes the network activations, the replay buffer, per-layer gradient norms, and the loss curve; **Compare A/B** trains two agents side by side under different hyperparameters. -->
 
 <a id="from-tables-to-function-approximation"></a>
 ### 3.1 From Tables to Function Approximation
