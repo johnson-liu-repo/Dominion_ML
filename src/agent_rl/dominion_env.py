@@ -21,7 +21,7 @@ class DominionBuyEnv(gym.Env):
             self,
             player,
             max_turns: int = 100
-        ):
+        ) -> None:
 
         super().__init__()
 
@@ -307,6 +307,8 @@ if __name__ == "__main__":
     from pyminion_master.pyminion.decider import Decider
     from src.agent_rl.basic_decider import BasicDecider
 
+    from gymnasium.utils.env_checker import check_env
+
 
     decider = BasicDecider()
 
@@ -318,72 +320,73 @@ if __name__ == "__main__":
     max_turns = 30
 
     env = DominionBuyEnv(player, max_turns)
+    check_env(env, skip_render_check=True)
 
-    for episode in range(1):
+    # for episode in range(1):
 
-        observation, info = env.reset()
+    #     observation, info = env.reset()
 
-        terminated = False
-        truncated = False
-        total_reward = 0.0
+    #     terminated = False
+    #     truncated = False
+    #     total_reward = 0.0
 
-        initial_victory_points = env.player.get_victory_points()
+    #     initial_victory_points = env.player.get_victory_points()
 
-        # print(f"Episode {episode} ...")
+    #     # print(f"Episode {episode} ...")
 
-        initial_provinces = env.game.supply.pile_length("Province")
-        print(f"Starting number of Provinces: {initial_provinces}")
+    #     initial_provinces = env.game.supply.pile_length("Province")
+    #     print(f"Starting number of Provinces: {initial_provinces}")
 
-        while not (terminated or truncated):
+    #     while not (terminated or truncated):
 
-            '''
-            # Retrieve the action mask.
-            mask = env._get_action_mask()
+    #         '''
+    #         # Retrieve the action mask.
+    #         mask = env._get_action_mask()
 
-            # Extract legal action IDs.
-            legal_actions = np.flatnonzero(mask)
+    #         # Extract legal action IDs.
+    #         legal_actions = np.flatnonzero(mask)
 
-            # Randomly select a legal action.
-            action = int(np.random.choice(legal_actions))
+    #         # Randomly select a legal action.
+    #         action = int(np.random.choice(legal_actions))
 
-            # Execute env.step(action).
-            observation, reward, terminated, truncated, info = env.step(action)
-            assert env.observation_space.contains(observation)
+    #         # Execute env.step(action).
+    #         observation, reward, terminated, truncated, info = env.step(action)
+    #         assert env.observation_space.contains(observation)
 
-            # Accumulate the reward.
-            total_reward += reward
+    #         # Accumulate the reward.
+    #         total_reward += reward
 
-            # Print the action, observation, and reward.
-            # print(f"Action: {action}, Observation: {observation}, Reward: {reward}")
-            '''
+    #         # Print the action, observation, and reward.
+    #         # print(f"Action: {action}, Observation: {observation}, Reward: {reward}")
+    #         '''
 
-            # TODO: Give the player eight coins.
-            env.player.state.money = 8
+    #         # TODO: Give the player eight coins.
+    #         env.player.state.money = 8
 
-            # TODO: Purchase a Province using env.step().
-            observation, reward, terminated, truncated, info = env.step(action = 6)
+    #         # TODO: Purchase a Province using env.step().
+    #         observation, reward, terminated, truncated, info = env.step(action = 6)
 
-            total_reward += reward
+    #         total_reward += reward
 
-            # TODO: Print the remaining Province count.
-            print(f"Remaining Provinces: {env.game.supply.pile_length("Province")}")
+    #         # TODO: Print the remaining Province count.
+    #         print(f"Remaining Provinces: {env.game.supply.pile_length("Province")}")
 
-            # TODO: Print the current victory points.
-            print(f"Current victory points: {env.player.get_victory_points()}")
+    #         # TODO: Print the current victory points.
+    #         print(f"Current victory points: {env.player.get_victory_points()}")
 
-            # TODO: Print terminated and truncated.
-            print(f"terminated: {terminated}, truncated: {truncated}")
+    #         # TODO: Print terminated and truncated.
+    #         print(f"terminated: {terminated}, truncated: {truncated}")
             
-        assert env.steps_taken <= env.max_turns
-        assert env.steps_taken == env.player.turns
-        assert env.game.supply.pile_length("Province") == 0
-        assert env.steps_taken == initial_provinces
-        assert total_reward == 6 * initial_provinces
-        assert total_reward == env.player.get_victory_points() - initial_victory_points
-        assert terminated
-        assert not truncated
+    #     assert env.steps_taken <= env.max_turns
+    #     assert env.steps_taken == env.player.turns
+    #     assert env.game.supply.pile_length("Province") == 0
+    #     assert env.steps_taken == initial_provinces
+    #     assert total_reward == 6 * initial_provinces
+    #     assert total_reward == env.player.get_victory_points() - initial_victory_points
+    #     assert terminated
+    #     assert not truncated
 
-        print(f"Episode {episode}: Steps={env.steps_taken}, VP={env.player.get_victory_points()}, Total reward={total_reward}, terminated={terminated}, truncated={truncated}")
-        # print(f"-------------------------------")
+    #     print(f"Episode {episode}: Steps={env.steps_taken}, VP={env.player.get_victory_points()}, Total reward={total_reward}, terminated={terminated}, truncated={truncated}")
+    #     # print(f"-------------------------------")
 
     
