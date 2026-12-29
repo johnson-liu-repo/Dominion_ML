@@ -8,11 +8,14 @@ import numpy as np
 class TabularQAgent:
     def __init__(
             self,
+            rng,
             n_actions: int
         ) -> None:
         """
 
         """
+
+        self.rng = rng
         
         self.n_actions = n_actions
 
@@ -39,6 +42,7 @@ class TabularQAgent:
         return self.q_table[key]
 
 
+    # -----------------------------------------------------------------
     def _explore(
             self,
             action_mask: np.ndarray
@@ -51,15 +55,68 @@ class TabularQAgent:
         valid_action_indices = np.flatnonzero(action_mask)
 
         # Randomly select one of those IDs.
-        random_choice_index = np.random.choice(valid_action_indices)
+        random_choice_index = self.rng.choice(valid_action_indices)
 
         # Return the selected action as an integer.
         return int(random_choice_index)
+
+
+    # -----------------------------------------------------------------
+    def _exploit(
+            self,
+            action_mask: np.ndarray,
+            observation: np.ndarray
+        ) -> int:
+        """
+
+        """
+
+        # Retrieve the state's Q-values.
+        q_values = self._get_q_values(observation)
+
+        # Extract the legal action IDs.
+        valid_action_indices = np.flatnonzero(action_mask)
+
+        # And their corresponding q-values.
+        valid_qs = q_values[valid_action_indices]
+
+        # Determine the action with the highest legal Q-value, while breaking ties with a random choice.
+        best_valid_position = self.rng.choice(
+                np.flatnonzero( valid_qs == valid_qs.max() )
+            )
+
+        chosen_action = int( valid_action_indices[best_valid_position] )
+
+        return chosen_action
+
+
+    # -----------------------------------------------------------------
+    def select_action(
+            self,
+            action_mask: np.ndarray,
+            observation: np.ndarray,
+            epsilon: float
+        ) -> int:
+        """
+
+        """
+
+        rand_num = self.rng.random()
+
+        selected_action_index = ( self._explore(action_mask)
+                                  if rand_num <= epsilon
+                                  else self._exploit(action_mask, observation)
+                                )
+
+
+        return selected_action_index
         
 
 if __name__ == "__main__":
 
-    agent = TabularQAgent(n_actions=8)
+    rng = np.random.default_rng()
+
+    agent = TabularQAgent(rng, n_actions = 8)
 
     action_mask = np.array(
             [True, True, True, False,
@@ -69,28 +126,25 @@ if __name__ == "__main__":
 
     action_counts = np.zeros(8, dtype = np.int32)
 
-    for _ in range(10_000):
-        selected_action_index = agent._explore(action_mask)
+    observation = np.array([4, 3, 1])
 
-        action_counts[selected_action_index] += 1
+    q_values = agent._get_q_values(observation)
 
-        assert action_mask[selected_action_index]
+    q_values[:] = [0, 0.5, 3, 5,
+                   3, 2, 8, -1]
 
-    print(action_counts)
+    epsilons = [0.0, 1.0, 0.2]
 
-    action_mask = np.array(
-        [True, False, False, False,
-        False, False, False, False],
-        dtype=np.bool_
-    )
+    for epsilon in epsilons:
+        for _ in range(10_000):
+            # selected_action_index = agent._explore(action_mask)
 
-    action_counts = np.zeros(8, dtype = np.int32)
+            # selected_action_index = agent._exploit(action_mask, observation)
 
-    for _ in range(10_000):
-        selected_action_index = agent._explore(action_mask)
+            selected_action_index = agent.select_action(action_mask, observation, epsilon)
 
-        action_counts[selected_action_index] += 1
+            action_counts[selected_action_index] += 1
 
-        assert action_mask[selected_action_index]
+            assert action_mask[selected_action_index]
 
-    print(action_counts)
+        print(f"epsilon {epsilon} action counts: {action_counts}")
