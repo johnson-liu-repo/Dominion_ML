@@ -10,6 +10,9 @@ class TabularQAgent:
             self,
             n_actions: int
         ) -> None:
+        """
+
+        """
         
         self.n_actions = n_actions
 
@@ -22,6 +25,9 @@ class TabularQAgent:
             self,
             observation: np.ndarray
         ) -> np.ndarray:
+        """
+
+        """
 
         # Convert the observation into a suitable dictionary key.
         key = tuple(observation)
@@ -32,45 +38,59 @@ class TabularQAgent:
 
         return self.q_table[key]
 
-    # def _update_q_values(
-    #         self,
-    #         observation: np.ndarray,
-    #         update: np.ndarray
-    #     ) -> None:
 
-    #     key = tuple(observation)
+    def _explore(
+            self,
+            action_mask: np.ndarray
+        ) -> int:
+        """
 
-    #     self.q_table[key] = update
+        """
+
+        # Extract the legal action IDs.
+        valid_action_indices = np.flatnonzero(action_mask)
+
+        # Randomly select one of those IDs.
+        random_choice_index = np.random.choice(valid_action_indices)
+
+        # Return the selected action as an integer.
+        return int(random_choice_index)
         
 
 if __name__ == "__main__":
-    obs_1 = np.array( [3, 3, 1], dtype = np.float32 )
-    obs_2 = np.array( [4, 3, 2], dtype = np.float32 )
-    obs_3 = np.array( [3, 3, 1], dtype = np.float32 )
 
-    agent = TabularQAgent(n_actions = 8)
+    agent = TabularQAgent(n_actions=8)
 
-    print(agent.q_table)
+    action_mask = np.array(
+            [True, True, True, False,
+            True, False, False, True],
+            dtype=np.bool_
+        )
 
-    q_1 = agent._get_q_values(obs_1)
+    action_counts = np.zeros(8, dtype = np.int32)
 
-    print(f"Q-table after retrieving obs_1:\n{agent.q_table}")
+    for _ in range(10_000):
+        selected_action_index = agent._explore(action_mask)
 
-    q_2 = agent._get_q_values(obs_2)
+        action_counts[selected_action_index] += 1
 
-    print(f"Q-table after retrieving obs_2:\n{agent.q_table}")
+        assert action_mask[selected_action_index]
 
-    q_3 = agent._get_q_values(obs_3)
-    
-    print(f"Q-table after retrieving obs_3:\n{agent.q_table}")
+    print(action_counts)
 
-    q_1[2] = 0.25
+    action_mask = np.array(
+        [True, False, False, False,
+        False, False, False, False],
+        dtype=np.bool_
+    )
 
-    print(f"Q-table after updating obs_1:\n{agent.q_table}")
+    action_counts = np.zeros(8, dtype = np.int32)
 
-    print(f"q_1 is q_3: {q_1 is q_3}")
-    print(f"q_1 is q_2: {q_1 is q_2}")
+    for _ in range(10_000):
+        selected_action_index = agent._explore(action_mask)
 
-    print(q_1[2])
-    print(q_2[2])
-    print(q_3[2])
+        action_counts[selected_action_index] += 1
+
+        assert action_mask[selected_action_index]
+
+    print(action_counts)
